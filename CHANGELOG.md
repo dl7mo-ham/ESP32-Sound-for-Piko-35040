@@ -2,6 +2,10 @@
 
 Die Version wird bei jeder Änderung erhöht, weil sie als CRSF „Parameter Version Number“ an den Sender geht. Ab v0.09 gilt jede Version für S3 und C3. Neueste Version oben.
 
+## v0.16
+- Fix: Lua-Ordner „Sound-Zuordnung“: Die Auswahl „Datei“ übernimmt die gewählte Datei jetzt sichtbar. Bisher stand die aktuelle Datei vorne in der Liste; nach der Auswahl hat das Modul neu sortiert, das ELRS-Lua behält aber seine alte Liste und zeigte darum wieder den alten Namen (die Zuordnung wirkte „nicht übernommen“, ein zweiter Versuch konnte eine falsche Datei treffen). Jetzt bleibt die Liste immer alphabetisch und jede Datei auf ihrer Position. Fehlt die aktuelle Datei oder passt sie nicht mehr in die Liste (max. 20 Dateien / 200 Zeichen), steht sie ganz hinten. Gleich in allen Soundmodulen. Gilt für S3 und C3.
+- Noch nicht auf Hardware getestet.
+
 ## v0.14 (RC_Common 1.5.2)
 - **Neu: Funk** (ESP-NOW, RC_Common `funk_link`), gleich wie Multiswitch v5.04: Betrieb Kabel / Kabel + Funk (Zentrale) / Funk (Teilnehmer). Als Teilnehmer kommt CRSF nur aus dem Funk, Port A bleibt frei, Port B/C geben weiter. Einstellungen im Lua-Ordner „Funk“ und in der Web-UI (Einstellung → Funk), gelten nach Neustart. NVS `fkmode fkid fkch fkpwr fkrate fkback`. Web-Tab „Funk“ mit Ampel, Zählern und Gegenstellen. WLAN läuft mit Funk auf dem Funkkanal. Gelber Doppelblitz bei zweiter Funk-Zentrale, blauer bei Adresskonflikt im Funk.
 - **Lua-Menü neu:** statt je einem Ordner pro Sound ein Ordner „Sounds“ mit „Sound Nr“, „Name“ (zugeordnete Datei), Quelle, Kanal Nr, Volumen, Wiedergabe Mode, Test Sound. Gleich in allen Soundmodulen. Feld-IDs neu durchnummeriert (1–54), die Einstellungen bleiben erhalten.
