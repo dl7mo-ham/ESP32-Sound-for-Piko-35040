@@ -243,13 +243,29 @@ PST.soundCore = function (o) {
   function setSpd(t, n) { var i = n > 0 ? n - 1 : 0; return t === 0 ? Math.min(i, 15) : t === 1 ? 20 + Math.min(i, 5) : 999; }
   function chView(s, v) { var t = typ(src(s)); if (t === 7 || t === 8 || (!pins() && t >= 2 && t <= 4)) lock(v); else v.max = maxNr(t); }
   var sndSel = 1, mapSlot = 3;
+  function shortName(n) { var s = n.replace(/\.wav$/i, ''); return s.length > 12 ? s.slice(0, 11) + '~' : s; }
+  // Wie luaBuildFileList() in der Firmware: alphabetisch, feste Positionen,
+  // hoechstens 20 Dateien / 200 Zeichen, aktuelle Datei notfalls hinten.
+  var mapCur = 0;
   function fileList() {
-    var cur = C.sound_files[SLOTS[mapSlot]], names = [];
-    if (cur) names.push(cur);
-    files.slice().sort(function (a, b) { return a.name.localeCompare(b.name); }).forEach(function (f) { if (f.name.toLowerCase() !== String(cur).toLowerCase()) names.push(f.name); });
+    var cur = C.sound_files[SLOTS[mapSlot]] || '', curL = cur.toLowerCase(), names = [], len = 6;
+    var curNeed = cur ? 1 + shortName(cur).length : 0;
+    mapCur = 0;
+    function add(n, reserve) {
+      if (names.length + (reserve ? 2 : 1) > 20) return false;
+      if (len + 1 + shortName(n).length + (reserve ? curNeed : 0) > 200) return false;
+      len += 1 + shortName(n).length; names.push(n); return true;
+    }
+    var sorted = files.slice().sort(function (a, b) { var x = a.name.toLowerCase(), y = b.name.toLowerCase(); return x < y ? -1 : x > y ? 1 : 0; });
+    for (var i = 0; i < sorted.length; i++) {
+      var isCur = cur && sorted[i].name.toLowerCase() === curL;
+      if (isCur && mapCur) continue;
+      if (!add(sorted[i].name, cur && !mapCur && !isCur)) break;
+      if (isCur) mapCur = names.length;
+    }
+    if (cur && !mapCur && add(cur, false)) mapCur = names.length;
     return names;
   }
-  function shortName(n) { var s = n.replace(/\.wav$/i, ''); return s.length > 12 ? s.slice(0, 11) + '~' : s; }
   var M = C.motor;
   S.srcText = srcText;
   S.lua = {
@@ -265,7 +281,7 @@ PST.soundCore = function (o) {
       luaGetSelSource: function () { return selVal(src(sndSel)); }, luaGetSelChannel: function () { return nr(src(sndSel)); },
       luaGetSelVolume: function () { return soundCfg(sndSel).vol; }, luaGetSelPlayMode: function () { return soundCfg(sndSel).mode; },
       luaGetSelTest: function () { return testOn[sndSel] ? 1 : 0; },
-      luaGetMapSlot: function () { return mapSlot; }, luaGetMapFile: function () { return C.sound_files[SLOTS[mapSlot]] ? 1 : 0; }
+      luaGetMapSlot: function () { return mapSlot; }, luaGetMapFile: function () { fileList(); return mapCur; }
     },
     set: {
       luaSetThrottleMode: function (a, v) { M.mode = v; }, luaSetToggle: function (a, v) { M.toggle = v; },
@@ -290,7 +306,7 @@ PST.soundCore = function (o) {
       luaShowChannel: function (it, v) { chView(it.arg, v); },
       luaShowSelChannel: function (it, v) { chView(sndSel, v); },
       luaShowSndName: function (it, v) { var f = (C.sound_files[String(sndSel)] || '').replace(/\.wav$/i, ''); v.text = f ? f.slice(0, 20) : '(leer)'; v.max = 0; v.value = 0; },
-      luaViewMapFile: function (it, v) { var l = fileList(); v.text = ['(leer)'].concat(l.map(shortName)).join(';'); v.max = l.length; v.value = C.sound_files[SLOTS[mapSlot]] ? 1 : 0; },
+      luaViewMapFile: function (it, v) { var l = fileList(); v.text = ['(leer)'].concat(l.map(shortName)).join(';'); v.max = l.length; v.value = mapCur; },
       luaShowMapSize: function (it, v) { var f = C.sound_files[SLOTS[mapSlot]]; v.text = !f ? '-' : (fsize(f) ? Math.ceil(fsize(f) / 1024) + ' KB' : 'Datei fehlt'); v.max = 0; }
     }
   };
