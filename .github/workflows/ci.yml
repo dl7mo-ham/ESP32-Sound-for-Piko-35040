@@ -11,6 +11,8 @@ on:
   push:
     branches: [ main ]
   pull_request:
+  release:
+    types: [published]
   workflow_dispatch:
 
 env:
@@ -32,16 +34,20 @@ jobs:
     name: Build firmware (Arduino, ${{ matrix.board }})
     needs: rc-common
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     strategy:
       fail-fast: false
       matrix:
         include:
           # ESP32-S3-Zero: 4 MB Flash, QSPI-PSRAM, Konsole ueber nativen USB
           - board: S3
+            chip: esp32s3
             artifact: sound-mini-s3-firmware
             fqbn: "esp32:esp32:esp32s3:CDCOnBoot=cdc,USBMode=hwcdc,FlashSize=4M,PartitionScheme=default,PSRAM=enabled"
           # ESP32-C3 Pro Mini (v0.09): 4 MB Flash, kein PSRAM, Konsole ueber USB
           - board: C3
+            chip: esp32c3
             artifact: sound-mini-c3-firmware
             fqbn: "esp32:esp32:esp32c3:CDCOnBoot=cdc,FlashSize=4M,PartitionScheme=default"
     steps:
@@ -69,6 +75,27 @@ jobs:
           name: ${{ matrix.artifact }}
           # *.ino.bin = OTA-Update, *.merged.bin = Komplett-Image ab 0x0 (USB)
           path: build/*.bin
+      # Web-Flasher: Die Einzelteile (Bootloader, Partitionen, boot_app0, App)
+      # an ein Release haengen. Bei einem Push auf main legt
+      # .github/flasher-release.sh das Release automatisch an, sobald die
+      # Version in CHANGELOG.md neu ist. Der PiperPilot-Web-Flasher bietet
+      # das neueste Release an. Getrennte Teile statt Komplett-Image:
+      # Einstellungen bleiben erhalten.
+      - name: An Release anhaengen (Web-Flasher)
+        if: github.event_name == 'release' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          CHIP: ${{ matrix.chip }}
+          BUILD: build
+        run: |
+          mkdir -p flasher
+          cp "$BUILD"/*.ino.bootloader.bin "flasher/$CHIP-bootloader.bin"
+          cp "$BUILD"/*.ino.partitions.bin "flasher/$CHIP-partitions.bin"
+          cp "$BUILD"/*.ino.bin            "flasher/$CHIP-app.bin"
+          cp "$(find ~/.arduino15/packages/esp32/hardware/esp32 -name boot_app0.bin | head -n1)" "flasher/$CHIP-boot_app0.bin"
+          ls -l flasher
+          sh .github/flasher-release.sh flasher/*.bin
       # Gegenprobe mit dem neueren Core (Arduino IDE nutzt 3.3.12), nur Kompiliertest
       - name: Kompilieren mit esp32-Core 3.3.12
         run: |
