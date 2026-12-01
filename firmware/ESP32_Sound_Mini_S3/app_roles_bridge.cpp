@@ -2,8 +2,9 @@
  * app_roles_bridge.cpp  -  Soundmodul Mini (siehe app_roles_bridge.h)
  *
  * Rein additiv zu RC_Common: keine Upstream-Datei wird geoeffnet oder
- * geaendert. Die Sonderfaelle der Reed-Rolle (100) liegen hier statt in der
- * .ino, damit ein spaeterer upstream-Merge möglichst wenige Konflikte hat.
+ * geaendert. Die Sonderfaelle der Projektrollen Reed (100) und IR (101)
+ * liegen hier statt in der .ino, damit ein spaeterer upstream-Merge
+ * moeglichst wenige Konflikte hat.
  */
 
 #include "app_roles_bridge.h"
@@ -45,7 +46,10 @@ uint8_t appRolesUiRole(uint8_t appRole) {
 }
 
 void appRolesApplyUiRole(uint8_t port, uint8_t& role, uint32_t& baud, uint8_t uiValue) {
-    const uint8_t next = appRoleClamp(uiValue);   // Index 5 (und Legacy 5) -> 100
+    // Index -> App-Wert (Index 5 -> Reed 100, Index 6 -> IR 101). Nicht
+    // appRoleClamp(uiValue) verwenden: Index 5 passt nur zufaellig, Index 6
+    // wuerde sonst als unbekannter Rohwert zu "Aus".
+    const uint8_t next = appRoleFromUiIndex(uiValue);
     if (next != role) {
         // Baudrate auf den Standard der Rolle vorbelegen (Aus/Raw: unveraendert)
         const uint32_t def = appRoleDefaultBaud(next);
@@ -59,19 +63,24 @@ void appRolesApplyUiRole(uint8_t port, uint8_t& role, uint32_t& baud, uint8_t ui
 
 bool appRolesHideBaud(uint8_t appRole) {
     const uint8_t role = appRoleClamp(appRole);
-    // Aus und Reed brauchen keine Baudrate; bei Reed setzt reedBegin() die Pins.
-    return role == UROLE_OFF || role == APP_UROLE_REED;
+    // Aus, Reed und IR brauchen keine Baudrate; bei Reed setzt reedBegin()
+    // die Pull-ups, bei IR belegt ir_monitor.cpp genau einen Pin.
+    return role == UROLE_OFF || role == APP_UROLE_REED || role == APP_UROLE_IR;
 }
 
 void appRolesApplyUartRoles(UartPort* ports, uint8_t count,
                             uint8_t roleB, uint32_t baudB,
                             uint8_t roleC, uint32_t baudC) {
+    // Reed und IR sind reine App-Rollen: RC_Common sieht dort "Aus". Die
+    // Pins belegt reedBegin() (Reed) bzw. ir_monitor.cpp (IR).
     if (count > 0) {
-        ports[0].role = appRoleClamp(roleB) == APP_UROLE_REED ? UROLE_OFF : roleB;
+        const uint8_t r = appRoleClamp(roleB);
+        ports[0].role = (r == APP_UROLE_REED || r == APP_UROLE_IR) ? UROLE_OFF : roleB;
         ports[0].baud = baudB;
     }
     if (count > 1) {
-        ports[1].role = appRoleClamp(roleC) == APP_UROLE_REED ? UROLE_OFF : roleC;
+        const uint8_t r = appRoleClamp(roleC);
+        ports[1].role = (r == APP_UROLE_REED || r == APP_UROLE_IR) ? UROLE_OFF : roleC;
         ports[1].baud = baudC;
     }
 }

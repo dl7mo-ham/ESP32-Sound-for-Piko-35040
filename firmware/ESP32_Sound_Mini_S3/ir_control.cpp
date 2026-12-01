@@ -6,8 +6,31 @@
 #include "config.h"        // markDirty()
 #include "config_reed.h"   // reedJsonGetInt()
 #include "reed_trigger.h"  // reedActionName()
+#include "ir_monitor.h"    // irMonitorSetPin()/irMonitorActivePin()
 
 static IrCode irCodes[REED_ACTION_COUNT];
+
+// Gespeicherter Wunsch-Pin. Die Pruefung gegen die Port-Rollen passiert erst
+// in irPinBootValidate() (nach loadConfig) bzw. in irPinSelect() (POST).
+static uint8_t irPinStored = IR_PIN_DEFAULT;
+// Rollen, mit denen die Ports seit dem letzten Neustart laufen. Aendert sich
+// eine Rolle im Web, wirkt sie erst nach einem Neustart; ein darauf
+// zeigender IR-Pin darf deshalb nicht sofort umgeschaltet werden.
+static IrPortRoles irBootRoles = { UROLE_OFF, UROLE_OFF, UROLE_OFF };
+
+static IrPortRoles irPinCurrentRoles() {
+    IrPortRoles r;
+    r.a = config.PortA_Role;
+    r.b = config.PortB_Role;
+    r.c = config.PortC_Role;
+    return r;
+}
+
+static String irPinLabel(uint8_t pin, const IrPortRoles& roles) {
+    const char* name = irPinPortName(pin, roles);
+    if (!name) return String("IO") + String((int)pin);
+    return String(name) + " (IO" + String((int)pin) + ")";
+}
 static uint8_t  learnAction   = REED_ACTION_NONE;
 static uint32_t learnStarted  = 0;
 static bool     resultPending = false;
@@ -33,6 +56,7 @@ static void irNoteLast(const IrCode& code, uint8_t action) {
 
 bool irConfigLoad(Preferences& p) {
     bool corrected = false;
+    irPinStored = p.getUChar("irpin", IR_PIN_DEFAULT);
     size_t len = p.getBytesLength("ircode");
     if (len == sizeof(irCodes)) {
         p.getBytes("ircode", irCodes, sizeof(irCodes));
@@ -55,12 +79,34 @@ bool irConfigLoad(Preferences& p) {
 
 void irConfigSave(Preferences& p) {
     p.putBytes("ircode", irCodes, sizeof(irCodes));
+    p.putUChar("irpin", irPinStored);
 }
 
 void irConfigAppendJson(String& j) {
+    const IrPortRoles roles = irPinCurrentRoles();
+    uint8_t pins[12];   // 5 feste Pins + RX/TX von Port A/B/C
+    const uint8_t pinCount = irPinOptions(roles, pins, sizeof(pins));
+
     j += "\"ir\":{";
     j += "\"available\":" + String((int)IR_AVAILABLE) + ",";
     j += "\"timeout_ms\":" + String((unsigned)IR_LEARN_TIMEOUT_MS) + ",";
+    // Pin-Auswahl: "pin" ist der gespeicherte Wunsch, "pin_active" der
+    // tatsaechlich laufende Pin (kann nach einem Rollenwechsel abweichen).
+    j += "\"pin\":"        + String((int)irPinStored) + ",";
+    j += "\"pin_active\":" + String((int)irPinActiveGet()) + ",";
+    j += "\"pin_default\":" + String((int)IR_PIN_DEFAULT) + ",";
+    j += "\"pin_options\":[";
+    for (uint8_t i = 0; i < pinCount; i++) {
+        if (i) j += ",";
+        j += String((int)pins[i]);
+    }
+    j += "],";
+    j += "\"pin_labels\":[";
+    for (uint8_t i = 0; i < pinCount; i++) {
+        if (i) j += ",";
+        j += "\"" + irPinLabel(pins[i], roles) + "\"";
+    }
+    j += "],";
     j += "\"codes\":[";
     for (uint8_t a = 1; a < REED_ACTION_COUNT; a++) {
         if (a > 1) j += ",";
@@ -101,7 +147,60 @@ bool irConfigApplyPost(const String& body) {
             changed = true;
         }
     }
+    // Empfaenger-Pin. Erlaubt ist nur, was mit den GESPEICHERTEN Port-Rollen
+    // frei ist (feste Pins + RX/TX von Ports mit Rolle "IR"). Ein Wechsel
+    // wirkt sofort, wenn der Pin auch mit den laufenden Rollen frei ist.
+    if (reedJsonGetInt(body, "ir_pin", v)) {
+        if (v >= 0 && v <= 255 && irPinAllowed((uint8_t)v, irPinCurrentRoles())) {
+            if ((uint8_t)v != irPinStored) {
+                irPinSelect((uint8_t)v);
+                changed = true;
+            }
+        } else {
+            Serial.printf("[IR] Pin %d nicht freigegeben (Port-Rolle) - ignoriert\n", v);
+        }
+    }
     return changed;
+}
+
+// ── Empfaenger-Pin ────────────────────────────────────────────────────────
+
+uint8_t irPinGet() { return irPinStored; }
+
+uint8_t irPinActiveGet() { return irMonitorActivePin(); }
+
+void irPinBootValidate() {
+    irBootRoles = irPinCurrentRoles();
+#if !defined(BOARD_C3_PRO_MINI)
+    if (!irPinAllowed(irPinStored, irBootRoles)) {
+        Serial.printf("[IR] Pin IO%u ist mit den Port-Rollen nicht frei -> "
+                      "Fallback IO%u\n",
+                      (unsigned)irPinStored, (unsigned)IR_PIN_DEFAULT);
+        irPinStored = IR_PIN_DEFAULT;
+        markDirty();
+    }
+#endif
+}
+
+bool irPinSelect(uint8_t pin) {
+    const IrPortRoles roles = irPinCurrentRoles();
+    if (!irPinAllowed(pin, roles)) {
+        Serial.printf("[IR] Pin IO%u nicht freigegeben (Port-Rolle)\n", (unsigned)pin);
+        return false;
+    }
+    if (pin == irPinStored) return false;
+
+    irPinStored = pin;
+    markDirty();
+
+    if (irPinAllowed(pin, irBootRoles)) {
+        irMonitorSetPin(pin);
+        Serial.printf("[IR] Empfaenger-Pin -> IO%u (sofort)\n", (unsigned)pin);
+    } else {
+        Serial.printf("[IR] Empfaenger-Pin -> IO%u (wirkt erst nach Neustart: "
+                      "Port-Rolle noch alt)\n", (unsigned)pin);
+    }
+    return true;
 }
 
 // ── Zuordnung ─────────────────────────────────────────────────────────────

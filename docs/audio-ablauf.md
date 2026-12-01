@@ -3,7 +3,7 @@
 ## 1. Trigger-Quellen
 
 ```
-CRSF-Bus (Port A, Default)  Reed (A/B/C)   IR NEC/NEC2 (IO11)   Web /api/reed/test   Lua "Test Sound"
+CRSF-Bus (Port A, Default)  Reed (A/B/C)   IR NEC/NEC2 (Pin wählbar)   Web /api/reed/test   Lua "Test Sound"
         │                       │                │                    │                    │
    Config()             reedUpdate()+debounce  irMonitorLoop()  enqueueCommand()   Sound_on_web[i]=true
    wertet Kanäle aus    Pin RX/TX -> Aktion     Code -> Aktion          │                │ (direkt, keine Queue)
@@ -37,8 +37,11 @@ Der Lua-Test setzt `Sound_on_web[i]` direkt – er läuft **nicht** über die Qu
 > Ein Reed-Port liest RX und TX mit Pull-up; ein Impuls (HIGH → LOW, nach Entprellzeit) löst die konfigurierte Aktion
 > aus: Sound 1–4, Motor Ein/Aus oder Flamme Ein/Aus. Aktionen sind pro Pin frei wählbar. Seit `dl7mo.11`
 > zeigt der Web-Tab „Reed & IR“ die Zuordnung aktionszentriert und erlaubt zusätzlich, pro Aktion einen
-> NEC/NEC2-Code zu lernen (Empfänger an IO11, nur S3). Rollenwechsel brauchen einen Neustart,
-> Aktionen/Entprellzeit und IR-Codes gelten sofort.
+> NEC/NEC2-Code zu lernen (Empfänger an IO11, nur S3). Seit `dl7mo.20` ist der Empfänger-Pin wählbar:
+> fest frei sind IO9–IO13, dazu kommen die RX/TX-Pins von Ports mit der Projektrolle `APP_UROLE_IR` = 101
+> (`ir_pins.*`). „Aus“, „Reed“ und UART-Rollen geben keine Pins frei; der Pin liegt im NVS-Key `irpin`.
+> Rollenwechsel brauchen einen Neustart, Aktionen/Entprellzeit und IR-Codes gelten sofort. Ein Pin-Wechsel
+> wirkt sofort, wenn er auch mit den laufenden (Boot-)Rollen kollisionsfrei ist, sonst nach dem Neustart.
 
 ---
 
@@ -240,7 +243,7 @@ loop()                                  (ESP32_Sound_Mini_S3.ino)
   ├─ WebServerManager::Webpage()        (nur wenn AP aktiv)
   ├─ uartPortsUpdate()                  (Port B/C: S.Port, GPS)
   ├─ funk.loop()                        (RC_Common/funk_link.cpp, nur bei Port A = CRSF und FunkMode != 0)
-  ├─ irMonitorLoop()                    (ir_monitor.cpp/ir_control.cpp: NEC/NEC2, IO11, nur S3)
+  ├─ irMonitorLoop()                    (ir_monitor.cpp/ir_control.cpp: NEC/NEC2, Pin wählbar, nur S3)
   ├─ reedUpdate()                       (reed_trigger.cpp: RX/TX, Entprellung)
   ├─ processCommandQueue()              (command_queue.cpp: Reed + IR + Web-Test)
   │    ├─► Sound_on_web[1..4] = true

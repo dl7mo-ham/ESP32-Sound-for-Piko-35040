@@ -101,7 +101,7 @@
 #include "reed_trigger.h"   // v0.14: Reed-Trigger je Port/Pin
 #include "flame_led.h"      // v0.14: Flammen-LED ueber die Status-LED
 #include "status_led_arbiter.h" // v0.15: Prioritaet Flamme vs. Status-LED
-#include "ir_monitor.h"     // v0.15+dl7mo.10: IR-Eingang IO12 (Serial-Monitor)
+#include "ir_monitor.h"     // v0.15+dl7mo.20: IR-Eingang, Pin konfigurierbar
 
 uint16_t Version = 16; // Firmware-Version fuer Web-/Lua-Anzeige: major*100+minor (16 -> "0.16")
 char versionString[6];
@@ -799,8 +799,8 @@ static void checkWifiButton(unsigned long now) {
 // ======== Setup ======================================================
 void setup() {
     Serial.begin(115200);
-    irMonitorBegin();   // IR-Empfaenger an IO12 (nur S3)
     loadConfig();
+    irMonitorBegin();   // IR-Empfaenger, Pin aus der Konfiguration (nur S3)
 
     // Port A: Rolle aus der Konfiguration (Default CRSF). Nur bei CRSF wird
     // der RC-Bus initialisiert; Reed setzt beide Pins als Pull-up-Eingaenge,
@@ -937,7 +937,7 @@ static void updateLed() {
 void loop() {
     currentTime = millis();
     if (WebServerManager::isApActive()) WebServerManager::Webpage();
-    irMonitorLoop();    // IR an IO11: NEC/NEC2 -> Aktionen, sonst Serial-Log
+    irMonitorLoop();    // IR: NEC/NEC2 -> Aktionen, sonst Serial-Log
 
     // Port B/C: S.Port und GPS einlesen (RC_Common, ohne aktive Rolle ohne Wirkung)
     uartPortsUpdate();

@@ -2,7 +2,19 @@
 
 Versionsschema: `<upstream-Basis>+dl7mo.<Zähler>`. Der Zähler läuft über alle Fork-Änderungen fort, die Basis wechselt nur, wenn ein neuer `upstream/main`-Stand eingespielt wird. Die Upstream-Historie bleibt unverändert in [CHANGELOG.md](../CHANGELOG.md).
 
-Die Versionszeichenfolge ist rein dokumentarisch: Sie passt nicht in `char versionString[6]`. Web und Lua zeigen deshalb weiter die Upstream-Basis (aktuell `0.13`). Der CRSF-„Parameter Version Number“ kommt projektlokal aus `firmware/ESP32_Sound_Mini_S3/fork_version.h` (`APP_PARAM_VERSION = 200 + FORK_SEQ`) und wird bei jeder Änderung sowie bei jedem Upstream-Merge erhöht.
+Die Versionszeichenfolge ist rein dokumentarisch: Sie passt nicht in `char versionString[6]`. Web und Lua zeigen deshalb weiter die Upstream-Basis (aktuell `0.16`). Der CRSF-„Parameter Version Number“ kommt projektlokal aus `firmware/ESP32_Sound_Mini_S3/fork_version.h` (`APP_PARAM_VERSION = 200 + FORK_SEQ`) und wird bei jeder Änderung sowie bei jedem Upstream-Merge erhöht.
+
+## v0.16+dl7mo.21 (2026-12-01, Upstream-Merge)
+
+- **Upstream `v0.16` eingespielt:** Lua-Ordner „Sound-Zuordnung“ (Dateiliste mit festen Positionen, gewählte Datei bleibt sichtbar), Web-Flasher/CI-Anpassungen und Prüfstand. Der Merge lief konfliktfrei; in der `.ino` kamen nur die Upstream-Änderungen hinzu, die projektlokalen IR-/Reed-Änderungen aus `dl7mo.20` blieben unverändert.
+- `src/RC_Common/` bleibt upstream-identisch bei **1.5.2**, Manifest grün. Builds für `s3` (97,6 % Flash) und `c3` (99,6 % Flash) sind grün. CRSF-Cache-Token jetzt 221. **Noch nicht auf Hardware getestet.**
+
+## v0.15+dl7mo.20 (2026-12-01)
+
+- **IR-Empfänger-Pin konfigurierbar, neue Port-Rolle „IR“:** IR ist jetzt eine Projektrolle wie Reed (`APP_UROLE_IR` = 101, UI-Index 6, NVS `approleb`/`approlec`/`parole`; RC_Common sieht `UROLE_OFF`). Die Rolle gibt auf Port A/B/C die beiden RX/TX-Pins für die IR-Auswahl frei; zusätzlich sind die fest freien S3-Pins **IO9–IO13** wählbar. „Aus“ gibt bewusst keine Pins frei, „Reed“ und UART-Rollen ebenso wenig. Der konkrete Pin wird im Web-Tab „Reed & IR“ (Karte „IR-Empfänger“) gewählt, im NVS-Key `irpin` gespeichert und über `pin_options`/`pin_labels` in `/api/config` an die UI geliefert.
+- **Sofortiger Wechsel nur ohne Kollision:** Ein neuer Pin wirkt sofort, wenn er auch mit den seit dem Start laufenden Port-Rollen frei ist; sonst erst nach dem Neustart (Hinweis im Tab, `pin` vs. `pin_active`). `irPinBootValidate()` prüft den gespeicherten Pin nach `loadConfig()` gegen die geladenen Rollen und fällt bei Bedarf auf IO11 zurück (`markDirty`). Die IR-Pin-Logik liegt komplett in den neuen Dateien `ir_pins.*`/`ir_monitor.*`/`ir_control.*`; `src/RC_Common/` bleibt unverändert.
+- **Port A:** Rolle „IR“ zusätzlich zu Aus/CRSF/Reed. IO43 (TX) gibt beim Start das ROM-Bootlog aus, IO44 ist elektrisch die bessere Wahl. Auf dem C3 bleibt IR ein Stub: keine Rolle, keine Pin-Karte, kein zusätzlicher Flash.
+- CRSF-Cache-Token jetzt 220. Host-Tests (14), RC_Common-Tests (55), Manifest-Prüfung sowie Builds für `s3` (97,6 % Flash) und `c3` (99,6 % Flash) sind grün. **Noch nicht auf Hardware getestet.**
 
 ## v0.15+dl7mo.19 (2026-11-28)
 

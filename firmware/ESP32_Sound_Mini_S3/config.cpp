@@ -22,11 +22,24 @@ static constexpr const char* NVS_NS = "soundmini";
 
 uint8_t portaRoleClamp(int raw) {
     uint8_t role = appRoleClamp(raw);
-    if (role == UROLE_OFF || role == UROLE_CRSF || role == APP_UROLE_REED) return role;
+    if (role == UROLE_OFF || role == UROLE_CRSF || role == APP_UROLE_REED
+        || role == APP_UROLE_IR) return role;
     return UROLE_CRSF;
 }
-const char* portaRoleOptions() { return "Aus;CRSF;Reed"; }
-const char* portaRoleValues()  { return "0;1;100"; }
+const char* portaRoleOptions() {
+#if defined(BOARD_C3_PRO_MINI)
+    return "Aus;CRSF;Reed";
+#else
+    return "Aus;CRSF;Reed;IR";
+#endif
+}
+const char* portaRoleValues() {
+#if defined(BOARD_C3_PRO_MINI)
+    return "0;1;100";
+#else
+    return "0;1;100;101";
+#endif
+}
 
 // Siehe isValidEinSource() in ESP32_Sound_Mini_S3.ino (Definition dort, damit dieselbe
 // Bereichspruefung wie einTyp() verwendet wird).
@@ -97,11 +110,14 @@ static void configToCommon(RcCommonSettings& s) {
     s.wifiAuto    = config.WifiAutoEnable;
     s.wifiTimeout = config.WifiAutoTimeoutSec;
     s.wifiAlways  = config.WifiAlwaysOn;
-    // RC_Common kennt nur 0..4. Reed (100) wird dort als "Aus" abgelegt;
-    // der App-Wert steht in den eigenen Schluesseln approleb/approlec.
-    s.role[0] = config.PortB_Role == APP_UROLE_REED ? UROLE_OFF : config.PortB_Role;
+    // RC_Common kennt nur 0..4. Reed (100) und IR (101) werden dort als
+    // "Aus" abgelegt; der App-Wert steht in den eigenen Schluesseln
+    // approleb/approlec.
+    s.role[0] = (config.PortB_Role == APP_UROLE_REED || config.PortB_Role == APP_UROLE_IR)
+                ? UROLE_OFF : config.PortB_Role;
     s.baud[0] = config.PortB_Baud;
-    s.role[1] = config.PortC_Role == APP_UROLE_REED ? UROLE_OFF : config.PortC_Role;
+    s.role[1] = (config.PortC_Role == APP_UROLE_REED || config.PortC_Role == APP_UROLE_IR)
+                ? UROLE_OFF : config.PortC_Role;
     s.baud[1] = config.PortC_Baud;
 }
 

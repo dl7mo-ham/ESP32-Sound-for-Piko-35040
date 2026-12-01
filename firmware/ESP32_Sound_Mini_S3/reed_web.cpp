@@ -36,6 +36,48 @@ function irCodeText(proto,addr,cmd){
          ' / 0x'+('0'+(cmd||0).toString(16)).slice(-2);
 }
 function irAvail(){ return !!(cfg.ir&&cfg.ir.available); }
+function irRenderPin(ir){
+  var card=document.getElementById('ir-pin-card');
+  if(!card) return;
+  if(!ir || !ir.available){ card.className='card hidden'; return; }
+  card.className='card';
+  var sel=document.getElementById('ir-pin');
+  var opts=ir.pin_options||[], labs=ir.pin_labels||[];
+  if(sel){
+    sel.innerHTML='';
+    for(var i=0;i<opts.length;i++){
+      var o=document.createElement('option');
+      o.value=String(opts[i]);
+      o.textContent=labs[i]||('IO'+opts[i]);
+      sel.appendChild(o);
+    }
+    // Nach einem Rollenwechsel kann der gespeicherte Pin nicht mehr in der
+    // Liste stehen. Dann sichtbar machen, statt das Dropdown leer zu lassen.
+    if(opts.indexOf(ir.pin)<0){
+      var cur=document.createElement('option');
+      cur.value=String(ir.pin);
+      cur.textContent='IO'+ir.pin+' (nicht freigegeben)';
+      sel.appendChild(cur);
+    }
+    sel.value=String(ir.pin);
+  }
+  var hint=document.getElementById('ir-pin-restart');
+  if(hint){
+    var act=ir.pin_active;
+    if(opts.indexOf(ir.pin)<0){
+      hint.textContent='\u26A0 IO'+ir.pin+' ist mit den gespeicherten Port-Rollen '+
+        'nicht mehr frei. Beim n\u00e4chsten Neustart f\u00e4llt IR auf IO'+
+        ir.pin_default+' zur\u00fcck.';
+      hint.className='';
+    } else if(typeof act==='number' && act<255 && act!==ir.pin){
+      hint.textContent='\u26A0 Der gew\u00e4hlte Pin IO'+ir.pin+
+        ' wirkt erst nach einem Neustart (aktiv: IO'+act+').';
+      hint.className='';
+    } else {
+      hint.className='hidden';
+    }
+  }
+}
 function reedSpeedUpd(){
   var e=document.getElementById('lv-reed-speed-step');
   if(e) e.textContent=gi('reed-speed-step')+' %';
@@ -92,7 +134,7 @@ function irPollLearn(action){
   }).catch(function(){ irSetStatus(''); toast('IR-Status nicht erreichbar',1); });
 }
 function irLearn(action){
-  if(!irAvail()){ toast('IR nur auf dem S3 (IO11)',1); return; }
+  if(!irAvail()){ toast('IR nur auf dem S3',1); return; }
   xpost('/api/ir/learn',{action:action},function(resp){
     var d=null; try{ d=JSON.parse(resp); }catch(e){}
     if(d&&d.ok){ irSetStatus('Warte auf IR-Taste ...'); irPollLearn(action); }
@@ -126,6 +168,7 @@ function appLiveVol(id,v){
 })();
 function renderReed(){
   var r=cfg.reed||{}, ir=cfg.ir||{};
+  irRenderPin(ir);
   var box=document.getElementById('reed-ports');
   var empty=document.getElementById('reed-empty');
   var restart=document.getElementById('reed-restart');
@@ -176,7 +219,8 @@ function renderReed(){
     head.appendChild(c);
   });
   var ci=document.createElement('span');
-  ci.style.cssText='flex:1 1 200px;font-size:10px'; ci.textContent='IR-Code (IO11)';
+  ci.style.cssText='flex:1 1 200px;font-size:10px';
+  ci.textContent=(ir.available&&ir.pin_active<255)?('IR-Code (IO'+ir.pin_active+')'):'IR-Code';
   head.appendChild(ci);
   box.appendChild(head);
 
@@ -249,6 +293,10 @@ function testReed(action){
 }
 function saveReed(){
   var d={reed_debounce_ms:gi('reed-db'),reed_speed_step:gi('reed-speed-step')};
+  if(cfg.ir&&cfg.ir.available){
+    var ip=document.getElementById('ir-pin');
+    if(ip) d.ir_pin=parseInt(ip.value,10);
+  }
   var r=cfg.reed||{};
   (r.ports||[]).forEach(function(p){
     if(!p.present||!p.configured) return;

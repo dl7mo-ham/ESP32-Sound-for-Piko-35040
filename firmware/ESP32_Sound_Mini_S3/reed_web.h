@@ -16,6 +16,28 @@
 #define REED_WEB_H
 
 #include <WebServer.h>
+#include "pins.h"           // BOARD_C3_PRO_MINI (kein IR-Empfaenger)
+
+// Eigene Karte fuer die Pin-Auswahl des IR-Empfaengers. Auf dem C3 gibt es
+// weder IR-Hardware noch die Rolle "IR" -> Karte entfaellt komplett.
+#if defined(BOARD_C3_PRO_MINI)
+#define IR_PIN_CARD_HTML ""
+#else
+#define IR_PIN_CARD_HTML \
+"  <div class=\"card\" id=\"ir-pin-card\">\n" \
+"    <div class=\"card-title\">IR-Empf&auml;nger</div>\n" \
+"    <div class=\"row\" style=\"margin-bottom:10px\">\n" \
+"      <span class=\"lbl\">IR-Pin</span>\n" \
+"      <select id=\"ir-pin\"></select>\n" \
+"    </div>\n" \
+"    <div style=\"font-size:11px;color:var(--sub);margin-bottom:10px\">\n" \
+"      W&auml;hlbar sind die fest freien Pins IO9&ndash;IO13 und die RX/TX-Pins\n" \
+"      von Ports mit Rolle &quot;IR&quot;. Werkseinstellung: IO11.\n" \
+"    </div>\n" \
+"    <div id=\"ir-pin-restart\" class=\"hidden\" style=\"color:var(--yellow);font-size:12px;margin-bottom:10px\"></div>\n" \
+"    <button class=\"btn btn-p\" onclick=\"saveReed()\">Speichern</button>\n" \
+"  </div>\n"
+#endif
 
 // Reed-/IR-Tab zwischen "Speicher" und "WiFi". Wird per Adjacent-String-
 // Concatenation in das PROGMEM-HTML eingefuegt (siehe WebServerManager.cpp).
@@ -27,7 +49,8 @@
 "    <div style=\"font-size:12px;color:var(--sub);margin-bottom:10px\">\n" \
 "      Jede Zeile ist eine Aktion. Reed-Pins (Rolle &quot;Reed&quot;, Pull-up,\n" \
 "      Kontakt gegen GND) und ein gelernter IR-Code koennen dieselbe Aktion\n" \
-"      ausloesen. IR-Empfaenger: IO11 (nur S3). IR lernen: Button klicken und\n" \
+"      ausloesen. IR-Empfaenger: frei waehlbarer Pin (Default IO11, nur S3).\n" \
+"      IR lernen: Button klicken und\n" \
 "      innerhalb von 10 s eine Taste der Fernbedienung druecken.\n" \
 "    </div>\n" \
 "    <div id=\"reed-restart\" class=\"hidden\" style=\"color:var(--yellow);font-size:12px;margin-bottom:10px\"></div>\n" \
@@ -61,6 +84,7 @@
 "    </div>\n" \
 "    <button class=\"btn btn-p\" onclick=\"saveReed()\">Speichern</button>\n" \
 "  </div>\n" \
+IR_PIN_CARD_HTML \
 "  <div class=\"card\">\n" \
 "    <div class=\"card-title\">Letzter IR-Befehl (NEC/NEC2)</div>\n" \
 "    <div id=\"ir-last\" style=\"font-size:12px;color:var(--sub)\">Noch keiner empfangen</div>\n" \

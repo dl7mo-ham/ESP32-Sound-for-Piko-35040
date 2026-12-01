@@ -396,9 +396,9 @@ hr{border:none;border-top:1px solid var(--border);margin:10px 0}
     <div class="card-title">Port A / Port B / Port C</div>
     <div class="row" style="margin-bottom:10px">
       <span class="lbl">Port A Rolle</span>
-      <!-- Nur Aus/CRSF/Reed. Die Options-/Wertelisten kommen vom Geraet
+      <!-- Nur Aus/CRSF/Reed/IR. Die Options-/Wertelisten kommen vom Geraet
            (s.porta_options/s.porta_values), weil die Werte nicht fortlaufend
-           sind (0/1/5). -->
+           sind (0/1/100/101). -->
       <select id="porta-mode" onchange="onPortAMode()"></select>
     </div>
     <div id="porta-hint" class="hidden" style="color:var(--yellow);font-size:12px;margin:-2px 0 10px">
@@ -847,9 +847,11 @@ function slSet(sid,lid,v){sv(sid,v);if(lid)document.getElementById(lid).textCont
 // RC_Common/uart_roles.h), die Liste mit "Auto" aus /rc_common.js
 // (rcFillBaud, ein eigener Wert aus einer Sicherung bleibt erhalten).
 var PORTB_BAUD_DEFAULTS = {};
-// Reed (APP_UROLE_REED=100) und Aus (0) nutzen keinen UART -> Baudrate ausblenden.
+// Reed (APP_UROLE_REED=100), IR (APP_UROLE_IR=101) und Aus (0) nutzen keinen
+// UART -> Baudrate ausblenden.
 var APP_UROLE_REED = 100;
-function portBaudHidden(m){ return m===0 || m===APP_UROLE_REED; }
+var APP_UROLE_IR = 101;
+function portBaudHidden(m){ return m===0 || m===APP_UROLE_REED || m===APP_UROLE_IR; }
 function onPortBMode(){
   var m = gi('portb-mode');
   if (PORTB_BAUD_DEFAULTS[m] !== undefined && PORTB_BAUD_DEFAULTS[m] !== 0 && m !== 4) rcFillBaud(document.getElementById('portb-baud'), PORTB_BAUD_DEFAULTS[m]);
@@ -1943,7 +1945,7 @@ void WebServerManager::handleApiConfigPost() {
   // erzwungen (siehe Kommentar in config.h/EK_Gruppen_Adresse).
   if (jsonGetInt(body, "mkan_adr0", v)) { config.EK_Gruppen_Adresse[0]       = constrain(v,0,255);  changed=true; }
   if (jsonGetInt(body, "mkan_adr1", v)) { config.EK_Gruppen_Adresse[1]       = constrain(v,0,255);  changed=true; }
-  // Port A: nur Aus/CRSF/Reed (Default CRSF). Wirkt wie Port B/C erst nach
+  // Port A: nur Aus/CRSF/Reed/IR (Default CRSF). Wirkt wie Port B/C erst nach
   // einem Neustart (Boot-Snapshot PortA_Role_boot in ESP32_Sound_Mini_S3.ino).
   if (jsonGetInt(body, "porta_role", v)) { config.PortA_Role = portaRoleClamp(v); changed=true;
     Serial.printf("[API] Port A Rolle -> %s (wirkt erst nach Neustart)\n", appRoleName(config.PortA_Role)); }

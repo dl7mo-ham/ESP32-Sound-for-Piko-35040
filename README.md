@@ -6,7 +6,7 @@ Kompaktes Eisenbahn-Soundmodul aus Mikrocontroller ESP32-S3-Zero (ESP32-S3FH4R2)
 steuerbar via Reed-Trigger vom R/C Empfänger Piko 35040 sowie über einen IR-Empfänger (z. B. TSOP38238).
 Abgeleitet von https://github.com/mnorden81/ESP32-Sound-Mini-S3.
 
-**Aktuelle Fork-Version:** v0.15+dl7mo.19 (Basis upstream v0.15, RC_Common 1.5.2 upstream-identisch; Reed-Rolle projektlokal `APP_UROLE_REED` = 100; Reed-Trigger pro Port A/B/C mit frei wählbaren Pin-Aktionen; Web-Tab „Reed & IR“ jetzt aktionszentriert: pro Aktion Reed-Pins und ein gelernter NEC/NEC2-IR-Code; IR-Empfänger an IO11 (nur S3), Lernen per „IR lernen“ und Fernbedienungstaste; leere Sound-Plätze blockieren Motorsound und One-Shots nicht mehr; LED-Farbfolge im selben Web-Tab einstellbar; neue Aktionen „Drehzahl +/−“ als virtueller Gaswert ohne CRSF-Kanal (Schrittweite 5–50 %, Default 20 %, im Reed-/IR-Tab einstellbar); Status-LED dunkel im Reed-Modus ohne Flamme; Reed-Modus rein lokal: bei Port A = Reed/Aus bleibt der Funk aus; S3/Port-A-Pins IO44/43, Port-B 7/8, Port-C 5/6 – beim Update umstecken! CRSF-Cache-Token 219. Zuletzt auf Hardware getestet: v0.15+dl7mo.19 am 28.11.2026 (ESP32-S3-Zero: Reed auf Port B/C, IR-Lernen an IO11, Web-UI, Drehzahl-Aktionen, Start-/Stopp-Rampe mit Gaswert-Reset beim Ausschalten, Anzeige des letzten IR-Befehls); die C3-Variante ist weiterhin nicht auf Hardware getestet. Details: [docs/fork-changelog.md](docs/fork-changelog.md).
+**Aktuelle Fork-Version:** v0.16+dl7mo.21 (Basis upstream v0.16, RC_Common 1.5.2 upstream-identisch; Reed-Rolle projektlokal `APP_UROLE_REED` = 100, IR-Rolle `APP_UROLE_IR` = 101; Reed-Trigger pro Port A/B/C mit frei wählbaren Pin-Aktionen; Web-Tab „Reed & IR“ jetzt aktionszentriert: pro Aktion Reed-Pins und ein gelernter NEC/NEC2-IR-Code; IR-Empfänger an frei wählbarem Pin (Default IO11, nur S3), Port-Pins werden über die Rolle „IR“ freigegeben; Lernen per „IR lernen“ und Fernbedienungstaste; leere Sound-Plätze blockieren Motorsound und One-Shots nicht mehr; LED-Farbfolge im selben Web-Tab einstellbar; neue Aktionen „Drehzahl +/−“ als virtueller Gaswert ohne CRSF-Kanal (Schrittweite 5–50 %, Default 20 %, im Reed-/IR-Tab einstellbar); Status-LED dunkel im Reed-Modus ohne Flamme; Reed-Modus rein lokal: bei Port A = Reed/Aus bleibt der Funk aus; S3/Port-A-Pins IO44/43, Port-B 7/8, Port-C 5/6 – beim Update umstecken! CRSF-Cache-Token 221. Zuletzt auf Hardware getestet: v0.15+dl7mo.19 am 28.11.2026 (ESP32-S3-Zero: Reed auf Port B/C, IR-Lernen an IO11, Web-UI, Drehzahl-Aktionen, Start-/Stopp-Rampe mit Gaswert-Reset beim Ausschalten, Anzeige des letzten IR-Befehls); die C3-Variante ist weiterhin nicht auf Hardware getestet. Details: [docs/fork-changelog.md](docs/fork-changelog.md).
 
 **Ablauf-Übersicht:** [docs/audio-ablauf.md](docs/audio-ablauf.md) – wie Trigger, Motorsound und die Zusatzsounds im Code zusammenwirken.
 
@@ -32,9 +32,11 @@ Der virtuelle Gaswert läuft von 0–100 % durch die bestehende Gasrampe und die
 
 Lange Tastendrücke werden nicht ausgewertet, weil sie sich mit dem Piko 35040 nicht zuverlässig unterscheiden lassen. Wird Port A auf Reed/Aus gestellt, gibt es kein CRSF-Signal mehr und der Funk bleibt ebenfalls aus (Reed rein lokal): Der Auto-WLAN-Failsafe schaltet dann nach der eingestellten Zeit das WLAN ein. Ohne Gaskanal läuft der Motorsound mit der Mindestdrehzahl, sofern nicht per „Drehzahl +/−“ ein virtueller Gaswert gesetzt wurde. Die Flamme überlagert in diesem Fall die Status-LED.
 
-### IR-Steuerung an IO11 (nur ESP32-S3)
+### IR-Steuerung an wählbarem Pin (nur ESP32-S3)
 
-Ein IR-Empfänger (z. B. TSOP38238) kommt direkt an den S3: **OUT → IO11**, **VCC → 3V3**, **GND → GND** (bis `dl7mo.10` war der Monitor an IO12). Die Firmware nutzt Arduino-IRremote 5.0.0.
+Ein IR-Empfänger (z. B. TSOP38238) kommt direkt an den S3: **OUT → IO11** (Werkseinstellung), **VCC → 3V3**, **GND → GND** (bis `dl7mo.10` war der Monitor an IO12). Die Firmware nutzt Arduino-IRremote 5.0.0.
+
+Der Empfänger-Pin ist seit `dl7mo.20` im Web-Tab **„Reed & IR“** wählbar (Karte „IR-Empfänger“). Zur Auswahl stehen die fest freien Header-Pins **IO9–IO13** und die RX/TX-Pins von Ports, deren Rolle auf **„IR“** gestellt ist. Die Rolle „Aus“ gibt bewusst keine Pins frei, ebenso wenig „Reed“ oder eine UART-Rolle. Auf Port A ist IO44 die bessere Wahl; IO43 gibt beim Start das ROM-Bootlog aus. Ein Pin-Wechsel wirkt sofort, wenn der Pin auch mit den seit dem Start laufenden Port-Rollen frei ist – andernfalls nach dem nächsten Neustart (Hinweis im Tab). Passt der gespeicherte Pin nach einem Rollenwechsel nicht mehr, fällt das Modul beim Start auf IO11 zurück.
 
 Im Web-Tab **„Reed & IR“** bei der gewünschten Aktion auf **„IR lernen“** klicken und innerhalb von 10 Sekunden eine Taste der Fernbedienung drücken. Der empfangene NEC-/NEC2-Code (Adresse + Command) wird angezeigt und dauerhaft gespeichert; ein weiterer Tastendruck löst die Aktion über dieselbe Queue aus wie ein Reed-Impuls. Wird dieselbe Taste später einer anderen Aktion zugeordnet, verliert die alte Aktion ihren Code. Über **„Löschen“** wird ein Code entfernt. NEC-Wiederholframes werden ignoriert, damit eine gedrückt gehaltene Taste nicht mehrfach triggert.
 
@@ -277,6 +279,7 @@ Auf den Fotos (Stand v0.13) liegt Port A noch an IO5/IO6 (grün IO5, orange IO6)
 | Port B RX / TX | 7 / 8 |
 | WLAN-Taste = BOOT-Taste auf dem S3-Zero | 0 |
 | Port C RX / TX (ab v0.14) | 5 / 6 |
+| IR-Empfänger OUT (nur S3, Default; alternativ IO9–IO13 oder RX/TX eines Ports mit Rolle „IR“) | 11 |
 | Status-LED (WS2812 auf dem S3-Zero) | 21 |
 
 ### ESP32-C3 Pro Mini

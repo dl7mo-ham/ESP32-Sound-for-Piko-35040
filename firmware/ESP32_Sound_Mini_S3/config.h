@@ -10,21 +10,23 @@
  *
  * Port-Modell:
  *   Port A = Hardware-UART, Default CRSF. Seit v0.14 in der Web-UI
- *            umschaltbar auf Aus oder Reed (beide Pins als Tastereingaenge).
+ *            umschaltbar auf Aus oder Reed (beide Pins als Tastereingaenge),
+ *            seit dl7mo.20 zusaetzlich auf IR (gibt die Pins fuer den
+ *            IR-Empfaenger frei).
  *   Port B = Hardware-UART1, Port C = Hardware-UART0. Rolle je Port
  *            waehlbar (RC_Common, uart_roles.h): Aus, CRSF (Modulkette),
- *            S.Port-Master (LiPo-Telemetrie), GPS, Raw-UART oder Reed, je
+ *            S.Port-Master (LiPo-Telemetrie), GPS, Raw-UART, Reed oder IR, je
  *            mit frei waehlbarer Baudrate. S.Port, GPS und Raw laufen nur
  *            auf einem Port (doppelt gewaehlt gewinnt Port B), CRSF auf
- *            beiden, Reed auf beliebig vielen.
+ *            beiden, Reed/IR auf beliebig vielen.
  * Pins siehe pins.h.
  */
 
 #include <Arduino.h>
 
 // Rollen fuer Port B und Port C kommen ab v0.03 aus RC_Common (RC_Common/
-// uart_roles.h): UROLE_OFF..UROLE_RAW (0..4). Reed ist seit v0.15 eine
-// projektlokale Rolle (APP_UROLE_REED = 100, reed_roles.h); RC_Common bleibt
+// uart_roles.h): UROLE_OFF..UROLE_RAW (0..4). Reed (100) und IR (101) sind
+// seit v0.15/dl7mo.20 projektlokale Rollen (reed_roles.h); RC_Common bleibt
 // upstream-identisch. Alte NVS-Werte (bis v0.02: 3 = Raw, 4 = GPS, und
 // v0.14: 5 = Reed) werden beim Laden umgerechnet.
 #include "src/RC_Common/uart_roles.h"
@@ -40,11 +42,11 @@ static constexpr int REED_DEBOUNCE_MIN_MS = 5;
 static constexpr int REED_DEBOUNCE_MAX_MS = 500;
 static constexpr int REED_DEBOUNCE_DEFAULT_MS = 50;
 
-// Port A kennt nur Aus/CRSF/Reed. Ungueltige Werte (z.B. aus einer alten
+// Port A kennt Aus/CRSF/Reed/IR. Ungueltige Werte (z.B. aus einer alten
 // Sicherung) fallen auf CRSF zurueck, damit der RC-Eingang wie bisher laeuft.
 uint8_t     portaRoleClamp(int raw);
-const char* portaRoleOptions();   // "Aus;CRSF;Reed"
-const char* portaRoleValues();    // "0;1;100" (Werte fuer die Web-UI)
+const char* portaRoleOptions();   // S3: "Aus;CRSF;Reed;IR"
+const char* portaRoleValues();    // S3: "0;1;100;101" (Werte fuer die Web-UI)
 
 #include "src/RC_Common/funk_link.h"   // v0.14: FunkConfig
 

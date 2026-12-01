@@ -1,10 +1,10 @@
 /*
  * ir_monitor.cpp - projektlokal (nicht upstream)
  *
- * Einziger IR-Empfaenger (IO11, nur S3). NEC/NEC2-Frames ohne Repeat werden
- * an ir_control.cpp weitergegeben (Lernen oder Aktion); alle anderen
- * Protokolle werden weiterhin als Serial-Monitor ausgegeben, damit sich ein
- * unbekannter Sender identifizieren laesst.
+ * Einziger IR-Empfaenger an einem konfigurierbaren Pin (Default IO11, nur S3).
+ * NEC/NEC2-Frames ohne Repeat werden an ir_control.cpp weitergegeben (Lernen
+ * oder Aktion); alle anderen Protokolle werden weiterhin als Serial-Monitor
+ * ausgegeben, damit sich ein unbekannter Sender identifizieren laesst.
  */
 
 #include "ir_monitor.h"
@@ -16,11 +16,27 @@
 #include <IRremote.hpp>
 #include "ir_control.h"
 
+static uint8_t activePin = 0xFF;
+
 void irMonitorBegin() {
-    IrReceiver.begin(IR_MONITOR_PIN, USE_DEFAULT_FEEDBACK_LED_PIN, DISABLE_LED_FEEDBACK);
+    // Die Port-Rollen sind erst nach loadConfig() final; dort wird auch ein
+    // gespeicherter Pin verworfen, der nicht mehr freigegeben ist.
+    irPinBootValidate();
+    activePin = irPinGet();
+    IrReceiver.begin(activePin, USE_DEFAULT_FEEDBACK_LED_PIN, DISABLE_LED_FEEDBACK);
     Serial.printf("IR-Monitor: IRremote %s an IO%d, NEC/NEC2 -> Aktionen\n",
-                  VERSION_IRREMOTE, IR_MONITOR_PIN);
+                  VERSION_IRREMOTE, activePin);
 }
+
+void irMonitorSetPin(uint8_t pin) {
+    if (pin == activePin) return;
+    IrReceiver.stop();
+    activePin = pin;
+    IrReceiver.begin(activePin, USE_DEFAULT_FEEDBACK_LED_PIN, DISABLE_LED_FEEDBACK);
+    Serial.printf("IR-Monitor: Pin -> IO%d\n", activePin);
+}
+
+uint8_t irMonitorActivePin() { return activePin; }
 
 void irMonitorLoop() {
     irLearnTick();
@@ -54,11 +70,15 @@ void irMonitorLoop() {
     IrReceiver.resume();
 }
 
-#else  // ESP32-C3: IO11 nicht am Header, Flash knapp
+#else  // ESP32-C3: kein IR-Empfaenger am Header, Flash knapp
 
 void irMonitorBegin() {
-    Serial.println(F("IR-Monitor: auf ESP32-C3 nicht aktiv (IO11 nicht am Header)"));
+    Serial.println(F("IR-Monitor: auf ESP32-C3 nicht aktiv"));
 }
+
+void irMonitorSetPin(uint8_t) {}
+
+uint8_t irMonitorActivePin() { return 0xFF; }
 
 void irMonitorLoop() {}
 
