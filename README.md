@@ -1,6 +1,6 @@
-# Soundmodul Mini (S3 und C3)
+# Eisenbahn-Soundmodul (S3 und C3)
 
-## Eigene Ergänzungen für Piko 35040
+## Eigene Ergänzungen in diesem Repository
 
 Kompaktes Eisenbahn-Soundmodul aus Mikrocontroller ESP32-S3-Zero (ESP32-S3FH4R2) und Verstärker MAX98357A,
 steuerbar via Reed-Trigger vom R/C Empfänger Piko 35040 sowie über einen IR-Empfänger (z. B. TSOP38238).
@@ -13,6 +13,10 @@ Abgeleitet von https://github.com/mnorden81/ESP32-Sound-Mini-S3.
 ### Reed- und IR-Betrieb (Piko 35040, TSOP38238)
 
 ![Verdrahtungsplan mit Piko 35040 und LM2596](docs/hardware-bilder/verdrahtung_mit_piko35040.png)
+
+### IR-Betrieb (TSOP38238)
+
+![Verdrahtungsplan mit LM2596](docs/hardware-bilder/verdrahtung_ohne_piko35040.png)
 
 Seit `v0.13+dl7mo.1` (früher v0.14) ist Reed keine feste Compile-Option mehr, sondern eine **Port-Rolle**: Unter „Einstellung“ kann Port A (und auf dem S3 auch B/C) auf `Aus`, `CRSF` oder `Reed` gestellt werden. Im Reed-Modus werden **beide Pins des Ports als Eingänge mit Pull-up** gelesen (kein UART); ein Kontakt gegen GND löst einen Impuls aus. Rollenwechsel wirken erst nach einem Neustart.
 
