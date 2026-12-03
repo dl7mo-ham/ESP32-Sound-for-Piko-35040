@@ -103,7 +103,7 @@
 #include "status_led_arbiter.h" // v0.15: Prioritaet Flamme vs. Status-LED
 #include "ir_monitor.h"     // v0.15+dl7mo.20: IR-Eingang, Pin konfigurierbar
 
-uint16_t Version = 16; // Firmware-Version fuer Web-/Lua-Anzeige: major*100+minor (16 -> "0.16")
+uint16_t Version = 17; // Firmware-Version fuer Web-/Lua-Anzeige: major*100+minor (16 -> "0.16")
 char versionString[6];
 // Port C (GPS) kann beim Mini nicht mit Port A kollidieren. Die Variable
 // bleibt, weil die Weboberflaeche sie im Debug-JSON meldet.
