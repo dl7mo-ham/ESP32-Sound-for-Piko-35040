@@ -2,7 +2,13 @@
 
 Versionsschema: `<upstream-Basis>+dl7mo.<Zähler>`. Der Zähler läuft über alle Fork-Änderungen fort, die Basis wechselt nur, wenn ein neuer `upstream/main`-Stand eingespielt wird. Die Upstream-Historie bleibt unverändert in [CHANGELOG.md](../CHANGELOG.md).
 
-Die Versionszeichenfolge ist rein dokumentarisch: Sie passt nicht in `char versionString[6]`. Web und Lua zeigen deshalb weiter die Upstream-Basis (aktuell `0.16`). Der CRSF-„Parameter Version Number“ kommt projektlokal aus `firmware/ESP32_Sound_Mini_S3/fork_version.h` (`APP_PARAM_VERSION = 200 + FORK_SEQ`) und wird bei jeder Änderung sowie bei jedem Upstream-Merge erhöht.
+Die Versionszeichenfolge ist rein dokumentarisch: Sie passt nicht in `char versionString[6]`. Web und Lua zeigen deshalb weiter die Upstream-Basis (aktuell `0.17`). Der CRSF-„Parameter Version Number“ kommt projektlokal aus `firmware/ESP32_Sound_Mini_S3/fork_version.h` (`APP_PARAM_VERSION = 200 + FORK_SEQ`) und wird bei jeder Änderung sowie bei jedem Upstream-Merge erhöht.
+
+## v0.17+dl7mo.22 (2026-12-03, Upstream-Merge)
+
+- **Upstream `v0.17` eingespielt:** WAV-Prüfung beim Hochladen (im Browser und am Modul über `wav_check.h`), Löschschutz für belegte Sound-Dateien, Upload-Log „Fertig“ nur bei Erfolg sowie ein README-Foto vom Funk-Testaufbau. Der Merge lief konfliktfrei; die projektlokalen Reed-/IR-Erweiterungen in `WebServerManager.cpp` und der `.ino` blieben erhalten. `src/RC_Common/` bleibt upstream-identisch bei **1.5.2**, Manifest grün.
+- **C3-Flash wieder unter 100 %:** Mit den Fork-Erweiterungen überschritt `v0.17` das 1,25-MB-App-Segment des C3 (100,3 %). Da IR auf dem C3 ohnehin ein Stub ohne Hardware ist, entfallen dort jetzt auch die IR-Teile der Reed-&-IR-Webseite (IR-Pin-Karte, „Letzter IR-Befehl“, IR-Spalte und IR-JS). Die neuen JS-Bausteine `reedIrHeader()`, `reedIrCell()`, `reedIrPollStart()` und `reedIrSaveParams()` kapseln das in `reed_web.*`; auf dem S3 bleibt die Oberfläche unverändert.
+- Host-Tests (14), RC_Common-Tests (55), Manifest-Prüfung sowie Builds für `s3` (98,3 % Flash) und `c3` (99,8 % Flash) sind grün. CRSF-Cache-Token jetzt 222. **Noch nicht auf Hardware getestet.**
 
 ## v0.16+dl7mo.21 (2026-12-01, Upstream-Merge)
 

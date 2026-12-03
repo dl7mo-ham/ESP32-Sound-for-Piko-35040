@@ -21,7 +21,18 @@
 // Eigene Karte fuer die Pin-Auswahl des IR-Empfaengers. Auf dem C3 gibt es
 // weder IR-Hardware noch die Rolle "IR" -> Karte entfaellt komplett.
 #if defined(BOARD_C3_PRO_MINI)
+// Der C3 hat keine IR-Hardware. Damit die Firmware weiter ins 1,25-MB-App-
+// Segment passt, entfallen dort auch die IR-Texte und das IR-JS (siehe
+// reed_web.cpp); die Reed-Funktionen bleiben vollstaendig.
 #define IR_PIN_CARD_HTML ""
+#define REED_TAB_TITLE "Aktionen: Reed"
+#define REED_TAB_INTRO \
+"    <div style=\"font-size:12px;color:var(--sub);margin-bottom:10px\">\n" \
+"      Jede Zeile ist eine Aktion. Reed-Pins (Rolle &quot;Reed&quot;, Pull-up,\n" \
+"      Kontakt gegen GND) loesen sie aus.\n" \
+"    </div>\n"
+#define REED_IR_STATUS_HTML ""
+#define REED_IR_LAST_CARD_HTML ""
 #else
 #define IR_PIN_CARD_HTML \
 "  <div class=\"card\" id=\"ir-pin-card\">\n" \
@@ -37,6 +48,23 @@
 "    <div id=\"ir-pin-restart\" class=\"hidden\" style=\"color:var(--yellow);font-size:12px;margin-bottom:10px\"></div>\n" \
 "    <button class=\"btn btn-p\" onclick=\"saveReed()\">Speichern</button>\n" \
 "  </div>\n"
+
+#define REED_TAB_TITLE "Aktionen: Reed &amp; IR (NEC)"
+#define REED_TAB_INTRO \
+"    <div style=\"font-size:12px;color:var(--sub);margin-bottom:10px\">\n" \
+"      Jede Zeile ist eine Aktion. Reed-Pins (Rolle &quot;Reed&quot;, Pull-up,\n" \
+"      Kontakt gegen GND) und ein gelernter IR-Code koennen dieselbe Aktion\n" \
+"      ausloesen. IR-Empfaenger: frei waehlbarer Pin (Default IO11, nur S3).\n" \
+"      IR lernen: Button klicken und\n" \
+"      innerhalb von 10 s eine Taste der Fernbedienung druecken.\n" \
+"    </div>\n"
+#define REED_IR_STATUS_HTML \
+"    <div id=\"ir-status\" class=\"hidden\" style=\"color:var(--yellow);font-size:12px;margin-bottom:10px\"></div>\n"
+#define REED_IR_LAST_CARD_HTML \
+"  <div class=\"card\">\n" \
+"    <div class=\"card-title\">Letzter IR-Befehl (NEC/NEC2)</div>\n" \
+"    <div id=\"ir-last\" style=\"font-size:12px;color:var(--sub)\">Noch keiner empfangen</div>\n" \
+"  </div>\n"
 #endif
 
 // Reed-/IR-Tab zwischen "Speicher" und "WiFi". Wird per Adjacent-String-
@@ -45,16 +73,10 @@
 "<!-- ═══ REED-TRIGGER ════════════════════════════════════════════════════ -->\n" \
 "<div id=\"tab-reed\" class=\"hidden\">\n" \
 "  <div class=\"card\">\n" \
-"    <div class=\"card-title\">Aktionen: Reed &amp; IR (NEC)</div>\n" \
-"    <div style=\"font-size:12px;color:var(--sub);margin-bottom:10px\">\n" \
-"      Jede Zeile ist eine Aktion. Reed-Pins (Rolle &quot;Reed&quot;, Pull-up,\n" \
-"      Kontakt gegen GND) und ein gelernter IR-Code koennen dieselbe Aktion\n" \
-"      ausloesen. IR-Empfaenger: frei waehlbarer Pin (Default IO11, nur S3).\n" \
-"      IR lernen: Button klicken und\n" \
-"      innerhalb von 10 s eine Taste der Fernbedienung druecken.\n" \
-"    </div>\n" \
+"    <div class=\"card-title\">" REED_TAB_TITLE "</div>\n" \
+REED_TAB_INTRO \
 "    <div id=\"reed-restart\" class=\"hidden\" style=\"color:var(--yellow);font-size:12px;margin-bottom:10px\"></div>\n" \
-"    <div id=\"ir-status\" class=\"hidden\" style=\"color:var(--yellow);font-size:12px;margin-bottom:10px\"></div>\n" \
+REED_IR_STATUS_HTML \
 "    <div id=\"reed-ports\"></div>\n" \
 "    <div id=\"reed-empty\" class=\"hidden\" style=\"font-size:12px;color:var(--sub)\">\n" \
 "      Noch kein Port auf &quot;Reed&quot; gestellt. Unter Einstellungen bei Port A/B/C\n" \
@@ -85,10 +107,7 @@
 "    <button class=\"btn btn-p\" onclick=\"saveReed()\">Speichern</button>\n" \
 "  </div>\n" \
 IR_PIN_CARD_HTML \
-"  <div class=\"card\">\n" \
-"    <div class=\"card-title\">Letzter IR-Befehl (NEC/NEC2)</div>\n" \
-"    <div id=\"ir-last\" style=\"font-size:12px;color:var(--sub)\">Noch keiner empfangen</div>\n" \
-"  </div>\n" \
+REED_IR_LAST_CARD_HTML \
 "  <div class=\"card\">\n" \
 "    <div class=\"card-title\">LED-Farbfolge (Status &amp; Flamme)</div>\n" \
 "    <div class=\"row\" style=\"margin-bottom:10px\">\n" \

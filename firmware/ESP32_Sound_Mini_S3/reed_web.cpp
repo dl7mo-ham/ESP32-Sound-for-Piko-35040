@@ -30,6 +30,12 @@ function reedActionLabel(action){
   var names=((cfg.reed&&cfg.reed.action_options)||'').split(';');
   return names[action]||('Aktion '+action);
 }
+)JS"
+#if !defined(BOARD_C3_PRO_MINI)
+R"JS(
+// Der komplette IR-Teil fehlt auf dem C3 (keine IR-Hardware, Flash knapp).
+// Die Reed-Funktionen und die Aufrufstellen in renderReed() bleiben gleich.
+var REED_EMPTY_EXTRA=' IR-Codes lassen sich trotzdem lernen.';
 function irCodeText(proto,addr,cmd){
   if(!proto) return 'nicht belegt';
   return 'NEC'+(proto===2?'2':'')+' 0x'+('0000'+(addr||0).toString(16)).slice(-4)+
@@ -78,10 +84,16 @@ function irRenderPin(ir){
     }
   }
 }
+)JS"
+#endif
+R"JS(
 function reedSpeedUpd(){
   var e=document.getElementById('lv-reed-speed-step');
   if(e) e.textContent=gi('reed-speed-step')+' %';
 }
+)JS"
+#if !defined(BOARD_C3_PRO_MINI)
+R"JS(
 function irSetStatus(text){
   var e=document.getElementById('ir-status');
   if(!e) return;
@@ -148,6 +160,60 @@ function irClear(action){
     else toast('Fehler',1);
   });
 }
+// Bausteine, die renderReed()/saveReed() auf beiden Boards aufrufen.
+function reedIrHeader(head, ir){
+  var ci=document.createElement('span');
+  ci.style.cssText='flex:1 1 200px;font-size:10px';
+  ci.textContent=(ir.available&&ir.pin_active<255)?('IR-Code (IO'+ir.pin_active+')'):'IR-Code';
+  head.appendChild(ci);
+}
+function reedIrCell(row, a, codes, ir){
+  var code=null;
+  for(var k=0;k<codes.length;k++) if(codes[k].action===a) code=codes[k];
+  var ic=document.createElement('span');
+  ic.style.cssText='flex:1 1 200px;font-size:11px;display:flex;gap:4px;align-items:center;flex-wrap:wrap';
+  var txt=document.createElement('span');
+  txt.style.cssText='min-width:104px;color:'+((code&&code.protocol)?'var(--txt)':'var(--sub)');
+  txt.textContent=(a===0?'\u2014':irCodeText(code&&code.protocol,code&&code.address,code&&code.command));
+  ic.appendChild(txt);
+  if(a>0){
+    var lb=document.createElement('button'); lb.className='btn btn-s'; lb.textContent='IR lernen';
+    lb.style.cssText='width:auto;padding:3px 7px;margin:0;font-size:11px'; lb.disabled=!irAvail();
+    lb.onclick=(function(act){return function(){irLearn(act);};})(a);
+    ic.appendChild(lb);
+    var db2=document.createElement('button'); db2.className='btn btn-s'; db2.textContent='L\u00f6schen';
+    db2.style.cssText='width:auto;padding:3px 7px;margin:0;font-size:11px';
+    db2.disabled=!(code&&code.protocol);
+    db2.onclick=(function(act){return function(){irClear(act);};})(a);
+    ic.appendChild(db2);
+  }
+  row.appendChild(ic);
+}
+function reedIrPollStart(){
+  if(!irLastTmr && document.getElementById('tab-reed') &&
+     document.getElementById('tab-reed').className.indexOf('hidden')<0){
+    irPollLast(); irLastTmr=setInterval(irPollLast,1000);
+  }
+}
+function reedIrSaveParams(d){
+  if(cfg.ir&&cfg.ir.available){
+    var ip=document.getElementById('ir-pin');
+    if(ip) d.ir_pin=parseInt(ip.value,10);
+  }
+}
+)JS"
+#else
+R"JS(
+// C3: IR gibt es nicht, daher nur No-Op-Bausteine (spart Flash).
+var REED_EMPTY_EXTRA='';
+function irRenderPin(){}
+function reedIrHeader(){}
+function reedIrCell(){}
+function reedIrPollStart(){}
+function reedIrSaveParams(){}
+)JS"
+#endif
+R"JS(
 // ─── Sofortige Lautstaerke (v0.13+dl7mo.8) ───────────────────────────────
 // Frueher als Fork-Diff mitten in WebServerManager.cpp: zwei onchange-
 // Attribute, liveVol() und ein geaendertes testSound(). Das Backend
@@ -192,10 +258,7 @@ function renderReed(){
     ss.value=r.speed_step||20;
     reedSpeedUpd();
   }
-  if(!irLastTmr && document.getElementById('tab-reed') &&
-     document.getElementById('tab-reed').className.indexOf('hidden')<0){
-    irPollLast(); irLastTmr=setInterval(irPollLast,1000);
-  }
+  reedIrPollStart();
   var changed=[], pins=[];
   (r.ports||[]).forEach(function(p){
     if(!p.present) return;
@@ -218,10 +281,7 @@ function renderReed(){
     c.style.cssText='flex:0 0 42px;text-align:center;font-size:10px'; c.textContent=pn.label;
     head.appendChild(c);
   });
-  var ci=document.createElement('span');
-  ci.style.cssText='flex:1 1 200px;font-size:10px';
-  ci.textContent=(ir.available&&ir.pin_active<255)?('IR-Code (IO'+ir.pin_active+')'):'IR-Code';
-  head.appendChild(ci);
+  reedIrHeader(head, ir);
   box.appendChild(head);
 
   var names=((r.action_options||'').split(';'));
@@ -247,30 +307,11 @@ function renderReed(){
       rad.checked=(cur===a); rad.title=names[a];
       cell.appendChild(rad); row.appendChild(cell);
     });
-    var code=null;
-    for(var k=0;k<codes.length;k++) if(codes[k].action===a) code=codes[k];
-    var ic=document.createElement('span');
-    ic.style.cssText='flex:1 1 200px;font-size:11px;display:flex;gap:4px;align-items:center;flex-wrap:wrap';
-    var txt=document.createElement('span');
-    txt.style.cssText='min-width:104px;color:'+((code&&code.protocol)?'var(--txt)':'var(--sub)');
-    txt.textContent=(a===0?'\u2014':irCodeText(code&&code.protocol,code&&code.address,code&&code.command));
-    ic.appendChild(txt);
-    if(a>0){
-      var lb=document.createElement('button'); lb.className='btn btn-s'; lb.textContent='IR lernen';
-      lb.style.cssText='width:auto;padding:3px 7px;margin:0;font-size:11px'; lb.disabled=!irAvail();
-      lb.onclick=(function(act){return function(){irLearn(act);};})(a);
-      ic.appendChild(lb);
-      var db2=document.createElement('button'); db2.className='btn btn-s'; db2.textContent='L\u00f6schen';
-      db2.style.cssText='width:auto;padding:3px 7px;margin:0;font-size:11px';
-      db2.disabled=!(code&&code.protocol);
-      db2.onclick=(function(act){return function(){irClear(act);};})(a);
-      ic.appendChild(db2);
-    }
-    row.appendChild(ic);
+    reedIrCell(row, a, codes, ir);
     box.appendChild(row);
   }
   if(empty){
-    empty.textContent='Kein Port auf "Reed" gestellt - die Reed-Spalten sind leer. IR-Codes lassen sich trotzdem lernen.';
+    empty.textContent='Kein Port auf "Reed" gestellt - die Reed-Spalten sind leer.'+REED_EMPTY_EXTRA;
     empty.className=pins.length?'hidden':'';
   }
   if(restart){
@@ -293,10 +334,7 @@ function testReed(action){
 }
 function saveReed(){
   var d={reed_debounce_ms:gi('reed-db'),reed_speed_step:gi('reed-speed-step')};
-  if(cfg.ir&&cfg.ir.available){
-    var ip=document.getElementById('ir-pin');
-    if(ip) d.ir_pin=parseInt(ip.value,10);
-  }
+  reedIrSaveParams(d);
   var r=cfg.reed||{};
   (r.ports||[]).forEach(function(p){
     if(!p.present||!p.configured) return;
