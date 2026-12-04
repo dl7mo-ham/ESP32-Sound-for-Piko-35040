@@ -11,6 +11,11 @@ PST.register('mock_sound', function (variant, ctx) {
   C.settings.storage_ready = 1;
   var boot = { funk: C.funk.mode, portb: C.settings.portb_role, portc: C.settings.portc_role };
   var apActive = true, ledGrb = K.STATUS_LED_RGB_DEFAULT ? 0 : 1;
+
+  // Projektlokale Reed-/IR-Erweiterung (mock_sound_fork.js): liefert
+  // Statusfelder, Zusatzrouten und Haken fuer POST /api/config.
+  var fork = PST.soundFork ? PST.soundFork({ C: C, K: K, boot: boot,
+    getLed: function () { return ledGrb; }, setLed: function (v) { ledGrb = v; } }) : null;
   var snd = PST.soundCore({ C: C, store: 'Flash', total: C.settings.storage_total, version: C.version,
     sport: function () { return boot.portb === 2 || boot.portc === 2; } });
   var common = PST.common({
@@ -41,17 +46,24 @@ PST.register('mock_sound', function (variant, ctx) {
   }
   var routes = PST.merge({}, snd.routes);
   PST.merge(routes, {
-    'GET /api/config': function () { C.settings.storage_used = snd.used(); C.funk.boot = boot.funk; return PST.json(C); },
+    'GET /api/config': function () { if (fork) fork.refresh(); C.settings.storage_used = snd.used(); C.funk.boot = boot.funk; return PST.json(C); },
     'POST /api/config': function (q, b) {
       // Feldnamen wie handleApiConfigPost(): flach, Funk als funk_*
       var d = PST.parseBody(b), rest = {};
-      Object.keys(d).forEach(function (k) { var f = /^funk_(.*)$/.exec(k); if (f) C.funk[f[1]] = +d[k]; else rest[k] = d[k]; });
+      Object.keys(d).forEach(function (k) {
+        var f;
+        if ((f = /^funk_(.*)$/.exec(k))) { C.funk[f[1]] = +d[k]; return; }
+        if (fork && fork.post(k, d[k])) return;
+        rest[k] = d[k];
+      });
       M.apply(JSON.stringify(rest));
+      if (fork) fork.refresh();
       return PST.json({ ok: true });
     },
     '/api/debug': function () { return PST.json(debug()); },
     '/api/wifi_enable': function (q, b) { var d = PST.parseBody(b); apActive = d.on === true || d.on === 1 || d.on === '1' || d.on === 'true'; return PST.json({ ok: true, on: apActive }); }
   });
+  if (fork) PST.merge(routes, fork.routes);
   function handle(m, path, q, b) {
     var r = common.handle(m, path, q, b); if (r) return r;
     var h = routes[m + ' ' + path] || routes[path];
@@ -98,7 +110,10 @@ PST.register('mock_sound', function (variant, ctx) {
   return {
     handle: handle, get: lua.get, set: lua.set, views: lua.views,
     deviceName: function () { return C.wifi.device; },
-    reboot: function () { boot.funk = C.funk.mode; boot.portb = C.settings.portb_role; boot.portc = C.settings.portc_role; },
+    reboot: function () {
+      boot.funk = C.funk.mode; boot.portb = C.settings.portb_role; boot.portc = C.settings.portc_role;
+      if (fork) fork.reboot();
+    },
     hw: function () {
       function pin(a, b) { return K[a] == null || K[a] === 255 ? 'nicht vorhanden' : 'RX ' + K[a] + ' / TX ' + K[b]; }
       return [['Board', K.BOARD_NAME || variant], ['Verstärker MAX98357A', 'DIN ' + K.PIN_I2S_DOUT + ', BCLK ' + K.PIN_I2S_BCLK + ', LRC ' + K.PIN_I2S_LRC + ', GAIN ' + K.PIN_MAX_GAIN],

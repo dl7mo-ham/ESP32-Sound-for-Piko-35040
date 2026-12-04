@@ -4,6 +4,12 @@ Versionsschema: `<upstream-Basis>+dl7mo.<Zähler>`. Der Zähler läuft über all
 
 Die Versionszeichenfolge ist rein dokumentarisch: Sie passt nicht in `char versionString[6]`. Web und Lua zeigen deshalb weiter die Upstream-Basis (aktuell `0.17`). Der CRSF-„Parameter Version Number“ kommt projektlokal aus `firmware/ESP32_Sound_Mini_S3/fork_version.h` (`APP_PARAM_VERSION = 200 + FORK_SEQ`) und wird bei jeder Änderung sowie bei jedem Upstream-Merge erhöht.
 
+## v0.17+dl7mo.23 (2026-12-04, Prüfstand)
+
+- **Prüfstand folgt wieder der echten Web-UI:** `pruefstand/build.py` las bisher nur den ersten `R"HTML(...)"`-Block von `RCSOUND_HTML`. Seit der Auslagerung des Reed-/IR-Tabs nach `reed_web.h` fehlten dadurch der komplette Tab und `/reed_ui.js` in der simulierten Seite. Die Parserlogik liegt jetzt in der projektlokalen Datei `fork_page.py`; `build.py` bindet sie nur noch ein und setzt angrenzende C-Strings und HTML-Makros (`page.macros`, aktuell `REED_TAB_HTML`) je Board-Variante zusammen. `/reed_ui.js` wird als Inline-Script eingebettet. `pruefstand.html` wurde neu erzeugt.
+- **Simulation kennt Reed/IR:** Die projektlokale Datei `mock_sound_fork.js` liefert die neuen JSON-Felder und Routen (`/api/reed/test`, `/api/ir/learn`, `/api/ir/clear`, `/api/ir/status`, `/api/led-order`, `/reed_ui.js`) und bildet den Lernablauf ohne echte Fernbedienung nach. `mock_sound.js` bleibt upstream-nah und hat nur wenige Haken; eingebunden wird die Erweiterung über das bestehende `mock_uses`. Damit läuft `python3 pruefstand/build.py --check` wieder fehlerfrei (vorher 44 Fehler).
+- Reine Werkzeug-/Simulationsänderung, keine Firmware-Logik angefasst; `src/RC_Common/` bleibt upstream-identisch. Host- und RC_Common-Tests, Manifest-Prüfung sowie Builds für `s3` (98,3 % Flash) und `c3` (99,8 % Flash) sind grün. CRSF-Cache-Token jetzt 223. **Kein Hardware-Test nötig.**
+
 ## v0.17+dl7mo.22 (2026-12-03, Upstream-Merge)
 
 - **Upstream `v0.17` eingespielt:** WAV-Prüfung beim Hochladen (im Browser und am Modul über `wav_check.h`), Löschschutz für belegte Sound-Dateien, Upload-Log „Fertig“ nur bei Erfolg sowie ein README-Foto vom Funk-Testaufbau. Der Merge lief konfliktfrei; die projektlokalen Reed-/IR-Erweiterungen in `WebServerManager.cpp` und der `.ino` blieben erhalten. `src/RC_Common/` bleibt upstream-identisch bei **1.5.2**, Manifest grün.

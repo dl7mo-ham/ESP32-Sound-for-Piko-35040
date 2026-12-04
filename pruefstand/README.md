@@ -12,7 +12,10 @@ Varianten: Sound Mini: ESP32-S3 Zero / ESP32-C3 Pro Mini
 
 ## Was aus dem Code kommt
 
-- Weboberfläche: die HTML-Seite aus der Firmware, unverändert.
+- Weboberfläche: die HTML-Seite aus der Firmware, unverändert. Angrenzende
+  C-Strings und HTML-Makros (z. B. `REED_TAB_HTML`) setzt `build.py` über
+  `page.macros` je Board-Variante zusammen; `page_scripts` bettet zusätzliche
+  JS-Dateien wie `/reed_ui.js` als Inline-Script ein.
 - Lua-Menü: Feld-IDs, Ordner, Namen, Grenzen und Auswahllisten liest
   `luaparse.py` direkt aus `buildLuaMenu()` (je Variante mit den
   passenden `#if`-Schaltern).
@@ -47,10 +50,14 @@ und `pruefstand/pruefstand.html` mit committen. Die GitHub-Prüfung
 |---|---|
 | `config.json` | welche Firmware, welche Dateien, welche Varianten |
 | `build.py` | baut `pruefstand.html`, `--check` für die CI |
+| `fork_page.py` | projektlokal: HTML/JS aus C++-Strings und Makros je Variante |
 | `luaparse.py` | liest Lua-Menü und JSON-Funktionen aus dem C++-Code |
 | `template.html` | Seite des Prüfstands |
 | `mock_common.js` | gemeinsame Simulation (Sicherungen, Funk, Sound-Dateien) |
 | `mock_*.js` | Simulation dieses Moduls |
+| `mock_sound_fork.js` | projektlokal: Reed-/IR-Simulation, über `mock_uses` eingebunden |
 
-`build.py`, `luaparse.py`, `template.html` und `mock_common.js` sind in
-allen Modul-Repos gleich.
+`build.py`, `luaparse.py`, `template.html` und `mock_common.js` stammen aus
+dem gemeinsamen Prüfstand; dieser Fork ergänzt `fork_page.py` und
+`mock_sound_fork.js` als eigene Dateien. In `build.py` und `mock_sound.js`
+stehen dafür nur wenige Einbindungszeilen.

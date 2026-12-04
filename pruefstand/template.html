@@ -221,9 +221,9 @@ var PST = {
   PST.reboot = function () { reboot(); };
 
   function loadPage() {
-    var fw = cur.fw;
-    if (!fw.page) { frame.srcdoc = '<p style="font-family:sans-serif;padding:20px">Diese Firmware hat keine Weboberfläche.</p>'; return; }
-    var p = fw.page, k = p.search(/<head[^>]*>/i);
+    var fw = cur.fw, p = cur.v.page || fw.page;
+    if (!p) { frame.srcdoc = '<p style="font-family:sans-serif;padding:20px">Diese Firmware hat keine Weboberfläche.</p>'; return; }
+    var k = p.search(/<head[^>]*>/i);
     var inj = '<script>' + SHIM + '<\/script>';
     frame.srcdoc = k >= 0 ? p.slice(0, k) + p.slice(k).replace(/<head[^>]*>/i, function (m) { return m + inj; }) : inj + p;
     $('addr').textContent = '192.168.4.1 · ' + fw.name + ' v' + (cur.v.version || '?') + ' · ' + cur.v.name;

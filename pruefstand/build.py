@@ -16,6 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 from luaparse import run_builder, parse_menu, preprocess, strip_comments, Env, collect, eval_init_list, Unknown, LuaParseError  # noqa: E402
+from fork_page import page_html, raw_script  # noqa: E402
 
 BUILD_VERSION = '1.0'
 
@@ -110,14 +111,26 @@ def build_firmware(fw):
     full = os.path.exists(os.path.join(rc, 'uart_roles.cpp'))   # RP2350: nur Teile von RC_Common
     rcjs, rcver, roles, bauds = rc_common_js(rc) if full else ('', '', '', '')
     out['rc_common'] = rcver
-    # Weboberflaeche
+    # Weboberflaeche je Variante (die #if-Zweige der HTML-Makros unterscheiden
+    # sich zwischen S3 und C3). Modul-spezifische Scripts kommen ebenfalls hier.
+    page_text = None
+    page_macros = []
     if fw.get('page'):
-        page = raw_string(rd(os.path.join(base, fw['page']['file'])), fw['page']['var'])
-        page = page.replace('<script src="/rc_common.js"></script>', '<script>' + rcjs + '</script>')
-        out['page'] = page
+        page_text = rd(os.path.join(base, fw['page']['file']))
+        page_macros = [rd(os.path.join(base, f)) for f in fw['page'].get('macros', [])]
     # Lua je Variante
     for var in fw['variants']:
         v = {'id': var['id'], 'name': var['name'], 'hint': var.get('hint', '')}
+        if page_text is not None:
+            pdefs = dict(var.get('defines', {}))
+            if pdefs.get('CONFIG_IDF_TARGET_ESP32C3'):
+                pdefs.setdefault('BOARD_C3_PRO_MINI', '1')
+            page = page_html(page_text, fw['page']['var'], page_macros, pdefs)
+            page = page.replace('<script src="/rc_common.js"></script>', '<script>' + rcjs + '</script>')
+            for ps in fw.get('page_scripts', []):
+                js = raw_script(rd(os.path.join(base, ps['file'])), ps['var'], pdefs)
+                page = page.replace('<script src="%s"></script>' % ps['src'], '<script>' + js + '</script>')
+            v['page'] = page
         if fw.get('lua'):
             L = fw['lua']
             files = files_of(L['files'], base)

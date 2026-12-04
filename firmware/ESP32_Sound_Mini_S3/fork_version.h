@@ -17,11 +17,11 @@
 #ifndef FORK_VERSION_H
 #define FORK_VERSION_H
 
-#define FORK_SEQ 22
-#define APP_PARAM_VERSION (200 + FORK_SEQ)   // aktuell 222
+#define FORK_SEQ 23
+#define APP_PARAM_VERSION (200 + FORK_SEQ)   // aktuell 223
 
 // Nur informativ (z. B. fuer serielle Ausgabe); passt nicht in
 // char versionString[6] und wird deshalb nicht ueber Web/Lua angezeigt.
-#define FORK_VERSION_LABEL "v0.17+dl7mo.22"
+#define FORK_VERSION_LABEL "v0.17+dl7mo.23"
 
 #endif

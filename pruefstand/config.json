@@ -7,9 +7,18 @@
       "dir": "firmware/ESP32_Sound_Mini_S3",
       "page": {
         "file": "WebServerManager.cpp",
-        "var": "RCSOUND_HTML"
+        "var": "RCSOUND_HTML",
+        "macros": ["reed_web.h"]
       },
+      "page_scripts": [
+        {
+          "src": "/reed_ui.js",
+          "file": "reed_web.cpp",
+          "var": "REED_UI_JS"
+        }
+      ],
       "mock": "mock_sound.js",
+      "mock_uses": ["mock_sound_fork.js"],
       "version": "Version",
       "lua": {
         "files": [
